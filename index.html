@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WEB LAUNCHER | ZEROXY</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090d16;color:white;
+ font-family:Arial,sans-serif
+}
+header{
+ background:#151c2b;padding:22px 15px;
+ text-align:center;border-bottom:2px solid #e73542
+}
+.logo{font-size:27px;font-weight:900;color:#ff414b}
+.owner{color:#aaa;font-size:12px;margin-top:7px}
+nav{
+ display:flex;overflow-x:auto;gap:8px;
+ padding:14px;background:#101725
+}
+nav button{
+ white-space:nowrap;background:#202c40;
+ color:white;border:0;padding:12px;border-radius:8px
+}
+button.active{background:#e73542}
+main{padding:17px;max-width:850px;margin:auto}
+h2{color:#ff555e}
+.search{
+ width:100%;padding:15px;border-radius:9px;
+ border:1px solid #34415a;background:#151e2d;
+ color:white;font-size:16px
+}
+.card{
+ background:#151e2d;border:1px solid #303d52;
+ padding:17px;border-radius:12px;margin:12px 0
+}
+.card p{color:#abb5c7;font-size:14px}
+a{color:#ff626a;text-decoration:none}
+.action{
+ display:inline-block;background:#e73542;color:white;
+ padding:11px 15px;border-radius:7px;margin-top:8px
+}
+small{color:#8793a8}
+footer{text-align:center;padding:25px;color:#788397}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">WEB LAUNCHER</div>
+ <div class="owner">MINECRAFT JAVA EDITION • OWNER ZEROXY</div>
+</header>
+
+<nav id="nav">
+ <button class="active" onclick="show('home',this)">Home</button>
+ <button onclick="show('versions',this)">Versions</button>
+ <button onclick="show('mods',this)">Mods</button>
+ <button onclick="show('resourcepack',this)">Resource Packs</button>
+ <button onclick="show('worlds',this)">Worlds</button>
+ <button onclick="show('servers',this)">Servers</button>
+</nav>
+
+<main>
+<section id="home">
+<h2>Welcome to WEB LAUNCHER</h2>
+<p>Your Minecraft Java download hub.</p>
+<div class="card">
+<h3>All Minecraft Downloads</h3>
+<p>Explore versions, mods, resource packs and worlds.</p>
+<a class="action" href="https://modrinth.com/">Explore Modrinth</a>
+</div>
+<div class="card">
+<h3>Official Minecraft Java</h3>
+<p>Visit the official Minecraft website.</p>
+<a class="action" href="https://www.minecraft.net/">Visit Minecraft</a>
+</div>
+</section>
+
+<section id="versions" hidden>
+<h2>Minecraft Versions</h2>
+<p>Official Java version information.</p>
+<div id="versionList">Loading versions...</div>
+</section>
+
+<section id="mods" hidden>
+<h2>Java Mods</h2>
+<input class="search" id="modSearch" placeholder="Search Minecraft mods...">
+<button class="action" onclick="searchProjects('mod')">Search Mods</button>
+<div id="modResults"></div>
+</section>
+
+<section id="resourcepack" hidden>
+<h2>Resource Packs</h2>
+<input class="search" id="packSearch" placeholder="Search resource packs...">
+<button class="action" onclick="searchProjects('resourcepack')">Search Packs</button>
+<div id="packResults"></div>
+</section>
+
+<section id="worlds" hidden>
+<h2>Minecraft Worlds</h2>
+<input class="search" id="worldSearch" placeholder="Search Minecraft worlds...">
+<button class="action" onclick="searchProjects('world')">Search Worlds</button>
+<div id="worldResults"></div>
+</section>
+
+<section id="servers" hidden>
+<h2>Minecraft Servers</h2>
+<div class="card">
+<h3>Find Java Servers</h3>
+<p>Explore public Minecraft Java servers.</p>
+<a class="action" href="https://minecraft-mp.com/">Browse Servers</a>
+</div>
+</section>
+</main>
+
+<footer>
+WEB LAUNCHER © 2026<br>
+Created by ZEROXY<br>
+Fan-made Minecraft community project.
+</footer>
+
+<script>
+function show(id,btn){
+ document.querySelectorAll('main section').forEach(s=>s.hidden=true);
+ document.getElementById(id).hidden=false;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ if(id==='versions')loadVersions();
+}
+async function loadVersions(){
+ const box=document.getElementById('versionList');
+ if(box.dataset.loaded)return;
+ box.textContent='Loading official versions...';
+ try{
+  const r=await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+  const data=await r.json();
+  box.innerHTML='';
+  data.versions.filter(v=>v.type==='release').slice(0,60).forEach(v=>{
+   const d=document.createElement('div');
+   d.className='card';
+   const h=document.createElement('h3');
+   h.textContent='Minecraft '+v.id;
+   const p=document.createElement('p');
+   p.textContent='Release • '+new Date(v.releaseTime).toLocaleDateString();
+   const a=document.createElement('a');
+   a.className='action';a.href=v.url;
+   a.target='_blank';a.rel='noopener';
+   a.textContent='Version details';
+   d.append(h,p,a);box.append(d);
+  });
+  box.dataset.loaded='yes';
+ }catch(e){box.textContent='Could not load versions. Check your internet.'}
+}
+async function searchProjects(type){
+ const config={
+ mod:['modSearch','modResults'],
+ resourcepack:['packSearch','packResults'],
+ world:['worldSearch','worldResults']
+ }[type];
+ const query=document.getElementById(config[0]).value.trim();
+ const box=document.getElementById(config[1]);
+ if(!query){box.textContent='Enter a search term first.';return}
+ box.textContent='Searching...';
+ try{
+  const url='https://api.modrinth.com/v2/search?query='+
+   encodeURIComponent(query)+'&facets='+encodeURIComponent(
+   JSON.stringify([['project_type:'+type]]));
+  const r=await fetch(url);
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  box.innerHTML='';
+  if(!data.hits.length){box.textContent='No results found.';return}
+  data.hits.forEach(item=>{
+   const card=document.createElement('div');
+   card.className='card';
+   const h=document.createElement('h3');
+   h.textContent=item.title;
+   const p=document.createElement('p');
+   p.textContent=item.description;
+   const a=document.createElement('a');
+   a.className='action';
+   a.href='https://modrinth.com/'+type+'/'+item.slug;
+   a.target='_blank';a.rel='noopener';
+   a.textContent='View & Download';
+   card.append(h,p,a);
+   box.append(card);
+  });
+ }catch(e){box.textContent='Search failed. Please try again.'}
+}
+</script>
+</body>
+</html>
